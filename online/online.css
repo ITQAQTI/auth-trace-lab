@@ -1,0 +1,26 @@
+
+/* Public deployment also has longer cookie names and labels than the local lab. */
+.intro p, #summary, #custody p { font-size: 1rem; }
+.node p, .hint, .mask, footer, #steps small, .step-name { font-size: .875rem; }
+#steps b, .wire-head span, .route span:last-child, .number, #state { font-size: .8125rem; }
+.line { word-break: normal; }
+#source { max-height: 320px; }
+@media (max-width: 1100px) {
+  #steps small { font-size: .75rem; }
+}
+@media (max-width: 860px) {
+  .route span:first-child, .route span:last-child, #steps b { font-size: .75rem; }
+}
+@media (max-width: 650px) {
+  .intro p { font-size: .9375rem; }
+  .route.one span { font-size: .75rem; }
+  .step-name, .tabs button, .controls button { font-size: .875rem; }
+  .mask, #state { font-size: .75rem; }
+  .success .badge, .failed .badge { font-size: .75rem; }
+}
+@media (max-width: 370px) {
+  .route.one span { font-size: .75rem; }
+  .route.one span:last-child { right: 3%; }
+  .mask { display: none; }
+  .step-name { font-size: .8125rem; }
+}

@@ -1,3 +1,5 @@
+export const online = globalThis.document?.documentElement?.dataset?.mode === 'online'
+
 export const steps = [
   { name: '注册账号', method: 'POST', path: '/auth/register', status: 201 },
   { name: '登录认证', method: 'POST', path: '/auth/login', status: 200 },
@@ -36,9 +38,9 @@ function readProfile(token) {
 
 function failure(status, retry) {
   if (status === 429) return `操作太频繁，请在 ${Number(retry) || 60} 秒后重试。`
-  if (status === 503) return '服务正忙，请稍后重试或重启本地服务。'
-  if (status === 401) return '凭据已失效，请重置流程，并确认浏览器允许本机 Cookie。'
-  if (status === 403) return '来源检查未通过，请从本机服务地址重新打开。'
+  if (status === 503) return '服务正忙，请稍后重试。'
+  if (status === 401) return '凭据已失效，请重置流程，并确认浏览器允许本站 Cookie。'
+  if (status === 403) return '来源检查未通过，请从原始网址重新打开。'
   return '服务返回了意外结果，请重置流程后重试。'
 }
 
@@ -58,9 +60,14 @@ export class Trace {
     return this.#account.name
   }
 
+  // The hosted demo selects the matching HttpOnly cookie by this public alias.
+  #sessionBody() {
+    return online ? { name: this.alias } : {}
+  }
+
   async reset() {
     if (this.#hasSession) {
-      const res = await post('/auth/logout')
+      const res = await post('/auth/logout', this.#sessionBody())
       if (res.status !== 204) throw new Error('logout')
     }
     this.#account = makeAccount()
@@ -76,7 +83,7 @@ export class Trace {
     const start = performance.now()
     const res = step.method === 'GET'
       ? await readProfile(this.#access)
-      : await post(step.path, index < 2 ? this.#account : {})
+      : await post(step.path, index < 2 ? this.#account : this.#sessionBody())
     const body = res.status === 204 ? null : await res.json()
     const info = { status: res.status, ms: Math.round(performance.now() - start) }
     if (res.status !== step.status) {

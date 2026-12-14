@@ -96,7 +96,7 @@ function renderSource() {
   const area = id('source')
   area.replaceChildren()
   if (!excerpts) {
-    area.textContent = '正在读取本机源码…'
+    area.textContent = '正在读取源码…'
     return
   }
   if (!excerpts.length) {
@@ -105,7 +105,7 @@ function renderSource() {
   }
   for (const entry of excerpts[selected]) {
     const card = el('div', '', 'snippet')
-    const link = el('a', `${entry.file}  ·  L${entry.first}–${entry.last} ↗`)
+    const link = el('a', `${entry.file}  ·  L${entry.first}–${entry.last}`)
     link.href = `https://github.com/ITQAQTI/auth-trace-lab/blob/main/${entry.file}#L${entry.first}-L${entry.last}`
     link.target = '_blank'
     link.rel = 'noopener noreferrer'
@@ -201,7 +201,7 @@ async function advance() {
     }
   } catch {
     pause()
-    notify('请求未能完成。请确认本机服务仍在运行，然后重置重试。', true)
+    notify('请求未能完成。请确认服务可以访问，然后重置重试。', true)
   } finally {
     busy = false
     render()
@@ -220,7 +220,7 @@ async function restart() {
     notify()
     return true
   } catch {
-    notify('未能确认服务端退出。请检查本机服务，稍后重试。', true)
+    notify('未能确认服务端退出。请检查连接，稍后重试。', true)
     return false
   } finally {
     busy = false

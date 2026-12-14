@@ -1,3 +1,5 @@
+import { online } from './flow.js'
+
 export const guide = [
   {
     summary: '浏览器生成一组临时凭据。服务端用随机盐和 scrypt 计算密码验证值。',
@@ -61,6 +63,16 @@ export const guide = [
   },
 ]
 
+if (online) {
+  guide[0].summary = '浏览器生成临时凭据。在线服务用随机盐和 PBKDF2 为本次实验计算验证值。'
+  guide[0].nodes[1] = '用 PBKDF2 处理临时密码'
+  guide[0].custody[1][1] = '服务端生成 16 字节随机盐，经 Base64URL 编码后配合 PBKDF2-SHA256 推导 32 字节验证值。仅限自动生成的实验凭据。'
+  guide[0].custody[2][1] = '未登录的临时凭据 30 分钟后失效。首次登录成功时立即清除盐和验证值。'
+  guide[1].custody[0][1] = '用注册时的盐重新计算验证值。数据库只在验证值匹配且未过期时创建会话。页面随即丢弃密码引用。'
+  guide[3].custody[0][1] = '每次实验使用独立的 Cookie。别名只用于选择 Cookie，服务端按令牌摘要验证。重复使用旧刷新令牌会撤销整组会话。'
+  guide[4].custody[0][1] = '根据刷新令牌 B 的摘要删除本次实验记录。数据库同时删除关联的旧刷新摘要，其他访客的记录不受影响。'
+}
+
 export const statusText = {
   200: 'OK', 201: 'Created', 204: 'No Content', 400: 'Bad Request',
   401: 'Unauthorized', 403: 'Forbidden', 409: 'Conflict', 413: 'Content Too Large',
@@ -72,24 +84,26 @@ export const statusText = {
 export function messages(index, step, info, alias) {
   const status = info?.status ?? step.status
   const request = [`${step.method} ${step.path}`]
-  const response = [`HTTP/1.1 ${status} ${statusText[status] ?? ''}`]
+  const response = [`${online ? 'HTTP' : 'HTTP/1.1'} ${status} ${statusText[status] ?? ''}`]
+  const cookieName = online ? '__Secure-trace-' + alias : '__Secure-trace'
   const user = `  "name": "${alias}"`
   if (index < 2) {
     request.push('Content-Type: application/json', '', '{', user + ',', '  "password": "••••••••"', '}')
   } else if (step.method === 'GET') {
     request.push('Authorization: Bearer ••••••••')
   } else {
-    request.push('Cookie: __Secure-trace=••••••••', 'Content-Type: application/json', '', '{}')
+    request.push(`Cookie: ${cookieName}=••••••••`, 'Content-Type: application/json', '',
+      online ? JSON.stringify({ name: alias }) : '{}')
   }
 
   if (info?.error) return [request, [...response, '', info.error]]
   if (index === 0 || index === 2) {
     response.push('', '{', user, '}')
   } else if (index === 1 || index === 3) {
-    response.push('Set-Cookie: __Secure-trace=••••••••', '', '{', '  "accessToken": "••••••••",',
+    response.push(`Set-Cookie: ${cookieName}=••••••••`, '', '{', '  "accessToken": "••••••••",',
       '  "tokenType": "Bearer",', `  "expiresIn": ${info?.expiresIn ?? 300}`, '}')
   } else if (index === 4) {
-    response.push('Set-Cookie: __Secure-trace=;', '  Max-Age=0; Path=/auth')
+    response.push(`Set-Cookie: ${cookieName}=;`, '  Max-Age=0; Path=/auth')
   } else {
     response.push('WWW-Authenticate: Bearer realm="lab"', '', '{', '  "error": "invalid_token"', '}')
   }
