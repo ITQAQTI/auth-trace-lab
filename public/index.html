@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="用六次本机 HTTP 请求观察密码验证、令牌轮换与退出撤销。">
+  <title>身份认证实验室 · Auth Trace Lab</title>
+  <link rel="icon" href="/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <svg aria-hidden="true" class="icons" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
+    <symbol id="github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 1a11 11 0 0 0-3.48 21.44c.55.1.75-.24.75-.53v-2.05c-3.06.67-3.7-1.3-3.7-1.3-.5-1.27-1.22-1.61-1.22-1.61-1-.68.08-.67.08-.67 1.1.08 1.69 1.14 1.69 1.14.98 1.69 2.58 1.2 3.21.92.1-.71.39-1.2.7-1.47-2.44-.28-5.01-1.22-5.01-5.44 0-1.2.43-2.18 1.13-2.95-.12-.28-.49-1.4.1-2.91 0 0 .92-.3 3.02 1.13A10.4 10.4 0 0 1 12 6.34c.93 0 1.86.12 2.74.36 2.1-1.43 3.02-1.13 3.02-1.13.59 1.51.22 2.63.1 2.91.7.77 1.13 1.75 1.13 2.95 0 4.23-2.58 5.16-5.03 5.44.4.35.75 1.01.75 2.04v3c0 .3.2.64.76.53A11 11 0 0 0 12 1Z"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="M5.8 4.9a1.4 1.4 0 0 1 2-1.2l12 7.1a1.4 1.4 0 0 1 0 2.4l-12 7.1a1.4 1.4 0 0 1-2-1.2Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="5" d="M7 5v14M17 5v14"/></symbol>
+    <symbol id="step" viewBox="0 0 24 24"><path d="m4 5 11 7-11 7zM19 5v14"/></symbol>
+    <symbol id="reset" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2.5 8M3 4v6h6"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path stroke-width="2.6" d="m5 12 4 4 10-10"/></symbol>
+    <symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 3.5 5v6q0 7 8.5 11 8.5-4 8.5-11V5zM8 12l3 3 5-6"/></symbol>
+    <symbol id="code" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></symbol>
+    <symbol id="key" viewBox="0 0 24 24"><circle cx="16" cy="8" r="6"/><path d="m11.5 12.5-9 9m5-5 3 3M5 19l2 2"/></symbol>
+    <symbol id="exchange" viewBox="0 0 24 24"><path d="M3 8h18l-4-4m4 12H3l4 4"/></symbol>
+  </svg>
+  <header>
+    <div class="wrap bar">
+      <div class="brand"><img src="/mark.svg" width="35" height="35" alt="">Auth Trace Lab</div>
+      <nav aria-label="项目">
+        <span class="local"><i></i>本机运行</span>
+        <a target="_blank" rel="noopener noreferrer" href="https://github.com/ITQAQTI/auth-trace-lab/blob/main/docs/authentication.md"><svg><use href="#book"/></svg>认证指南</a>
+        <a target="_blank" rel="noopener noreferrer" href="https://github.com/ITQAQTI/auth-trace-lab" aria-label="GitHub 仓库"><svg><use href="#github"/></svg><span>GitHub</span></a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="intro" aria-labelledby="title">
+      <div>
+        <h1 id="title">身份认证实验室</h1>
+        <p>通过 6 次真实 HTTP 请求，追踪密码和令牌的去向。</p>
+      </div>
+      <div class="controls">
+        <button id="reset-button" class="reset" disabled><svg><use href="#reset"/></svg>重置</button>
+        <button id="step-button"><svg><use href="#step"/></svg><span>单步执行</span></button>
+        <button id="run-button" class="primary"><svg><use href="#play"/></svg><span>运行全流程</span></button>
+      </div>
+    </section>
+    <noscript>请开启 JavaScript 后重新加载，以便发送本机请求。</noscript>
+    <section class="diagram box" aria-label="认证数据流向">
+      <div class="node"><img src="/browser.svg" alt=""><strong>浏览器</strong><p id="browser"></p></div>
+      <div class="route one">
+        <span id="endpoint"></span><i></i><span id="reply"></span>
+      </div>
+      <div class="node"><img src="/service.svg" alt=""><strong>认证服务</strong><p id="service"></p></div>
+      <div class="route two">
+        <span id="operation"></span><i></i><span id="material"></span>
+      </div>
+      <div class="node"><img src="/store.svg" alt=""><strong>内存存储</strong><p id="storage"></p></div>
+    </section>
+    <div id="notice" role="status" aria-live="polite" hidden></div>
+    <div class="workspace">
+      <section class="box sequence" aria-labelledby="steps-title">
+        <div class="sequence-head">
+          <h2 id="steps-title">请求序列</h2>
+          <div class="counter"><span id="count">0</span> / 6</div>
+        </div>
+        <ol id="steps"></ol>
+      </section>
+      <section class="box inspector" aria-labelledby="selection">
+        <div class="inspect-head">
+          <h2 id="selection"></h2><span id="state"></span>
+          <span class="mask"><svg><use href="#shield"/></svg>敏感值已隐藏</span>
+        </div>
+        <p id="summary"></p>
+        <div class="tabs" role="tablist" aria-label="请求详情">
+          <button role="tab" id="http-tab" aria-controls="http" aria-selected="true"><svg><use href="#exchange"/></svg>请求与响应</button>
+          <button role="tab" id="custody-tab" aria-controls="custody" aria-selected="false" tabindex="-1"><svg><use href="#key"/></svg>凭据去向</button>
+          <button role="tab" id="source-tab" aria-controls="source" aria-selected="false" tabindex="-1"><svg><use href="#code"/></svg>关联源码</button>
+        </div>
+        <section id="http" role="tabpanel" tabindex="0" aria-labelledby="http-tab">
+          <div class="wire">
+            <div><div class="wire-head"><b>请求</b><span>Request</span></div><pre id="req"></pre></div>
+            <div><div class="wire-head"><b id="response-title">预期响应</b><span id="duration">Response</span></div><pre id="res"></pre></div>
+          </div>
+          <p class="hint" id="hint"></p>
+        </section>
+        <section id="custody" role="tabpanel" tabindex="0" aria-labelledby="custody-tab" hidden></section>
+        <section id="source" role="tabpanel" tabindex="0" aria-labelledby="source-tab" hidden></section>
+      </section>
+    </div>
+    <footer>仅供本机学习，实验自动生成临时账号，无需提供真实密码。</footer>
+    <div role="status" class="sr-only" id="live"></div>
+  </main>
+</body>
+</html>
