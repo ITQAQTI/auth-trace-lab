@@ -1,6 +1,8 @@
 # 一次登录的完整生命周期
 
-[项目首页](../README.md) · [English](authentication.en.md)
+[项目首页](../README.md) · [English](authentication.en.md) · [在线版指南](online.md)
+
+本页说明本机 Node.js 版本。其他电脑和手机可直接[打开在线实验室](https://auth-trace-lab-itqaqti.sharpsalmon8.chatgpt.site/)。
 
 这套实验用服务端会话和两枚随机令牌来回答一个问题。浏览器已经拿到访问令牌，服务端还能立刻让它失效吗？可以。每次读取资料都必须命中仍然有效的服务端记录。退出时删除这条记录，即使浏览器保留了原值，也不能再用它读取资料。
 
@@ -8,8 +10,8 @@
 
 | 组件 | 入口 | 负责的工作 |
 | --- | --- | --- |
-| 浏览器 | [Trace](../public/flow.js#L46-L108) | 生成实验账号、按顺序发请求、短暂持有密码和访问令牌 |
-| 讲解面板 | [messages](../public/guide.js#L72-L97) 和 [sourceGuide](../server/assets.js#L5-L29) | 用限定字段重建脱敏报文，从固定文件摘取函数和行号 |
+| 浏览器 | [Trace](../public/flow.js#L48-L115) | 生成实验账号、按顺序发请求、短暂持有密码和访问令牌 |
+| 讲解面板 | [messages](../public/guide.js#L84-L111) 和 [sourceGuide](../server/assets.js#L5-L29) | 用限定字段重建脱敏报文，从固定文件摘取函数和行号 |
 | HTTP 服务 | [createLab](../server/http.js#L67-L112) | 校验 Host、Origin、方法、请求大小、内容类型和频率，统一响应头 |
 | 接口层 | [API.handle](../server/api.js#L74-L85) | 区分 JSON 凭据、Bearer 请求头和刷新 Cookie，限定响应字段 |
 | 账号表 | [Accounts](../server/accounts.js#L17-L66) | 生成盐、推导密码验证值、比较并清理过期账号 |
@@ -47,7 +49,7 @@ sequenceDiagram
 
 ### 1. 注册和登录
 
-[浏览器](../public/flow.js#L10-L27)使用 Web Crypto 生成随机别名和 24 字节随机密码。注册请求省略 Cookie。登录再次提交相同的 JSON 字段，成功后页面只保留别名和当前访问令牌。
+[浏览器](../public/flow.js#L12-L29)使用 Web Crypto 生成随机别名和 24 字节随机密码。注册请求省略 Cookie。登录再次提交相同的 JSON 字段，成功后页面只保留别名和当前访问令牌。
 
 服务端只接受 `name` 和 `password` 两个字段。别名格式为 `lab_` 加 12 位小写十六进制字符。密码至少 15 个 UTF-16 代码单元，UTF-8 编码后最多 128 字节。请求体总上限为 2 KiB。具体检查见[输入校验](../server/accounts.js#L9-L15)和 [readJSON](../server/http.js#L26-L44)。
 
@@ -70,7 +72,7 @@ Content-Type: application/json; charset=utf-8
 {"accessToken":"<AT-A>","tokenType":"Bearer","expiresIn":300}
 ```
 
-[读取资料](../public/flow.js#L29-L35)明确使用 `credentials: 'omit'`，只设置 `Authorization: Bearer <AT-A>`。服务端 [profile](../server/api.js#L28-L33) 严格解析格式后调用 [identify](../server/sessions.js#L42-L46)。返回的别名来自匹配的会话，调用方不能指定别人的账号。项目没有角色或管理员权限模型。
+[读取资料](../public/flow.js#L31-L37)明确使用 `credentials: 'omit'`，只设置 `Authorization: Bearer <AT-A>`。服务端 [profile](../server/api.js#L28-L33) 严格解析格式后调用 [identify](../server/sessions.js#L42-L46)。返回的别名来自匹配的会话，调用方不能指定别人的账号。项目没有角色或管理员权限模型。
 
 ### 3. 刷新和重用
 

@@ -1,11 +1,15 @@
 # Auth Trace Lab · 身份认证实验室
 
 [![Verify](https://github.com/ITQAQTI/auth-trace-lab/actions/workflows/verify.yml/badge.svg)](https://github.com/ITQAQTI/auth-trace-lab/actions/workflows/verify.yml)
-[中文认证指南](docs/authentication.md) · [English walkthrough](docs/authentication.en.md) · [手机界面](docs/mobile.png)
+[**在线体验**](https://auth-trace-lab-itqaqti.sharpsalmon8.chatgpt.site/) · [在线版指南](docs/online.md) · [本地版指南](docs/authentication.md) · [English walkthrough](docs/authentication.en.md) · [手机界面](docs/online-mobile.png)
 
 **退出后，刚才的令牌还能读取个人资料吗？** 在浏览器中跑完六次真实请求，看同一个接口从 `200` 变成 `401`。每一步都可以对照脱敏报文、凭据的存放位置和实际执行的源码。
 
-![六次请求执行完毕后回看刷新令牌，界面列出状态码、请求和响应摘要](docs/trace-lab.png)
+![在线版六次 HTTPS 请求全部完成，最后一次读取资料返回预期的 401](docs/online-desktop.png)
+
+## 在其他电脑或手机上打开
+
+直接分享 [身份认证实验室](https://auth-trace-lab-itqaqti.sharpsalmon8.chatgpt.site/)。在线版无需安装或登录。点击 **运行全流程** 即可体验，页面自动生成临时凭据。每次实验使用独立会话。
 
 ## 在本机运行
 
@@ -33,7 +37,7 @@ npm start
 | 读取 | `GET /api/me` | `200` 只返回当前会话对应的别名 | [profile](server/api.js#L28-L33) |
 | 刷新 | `POST /auth/refresh` | `200` 使旧访问令牌失效，轮换两枚令牌 | [Sessions.rotate](server/sessions.js#L48-L60) |
 | 退出 | `POST /auth/logout` | `204` 撤销本次会话，清除 Cookie | [Sessions.logout](server/sessions.js#L62-L70) |
-| 验证 | `GET /api/me` | `401` 再次使用已撤销的访问令牌被拒绝 | [Trace.advance](public/flow.js#L72-L107) |
+| 验证 | `GET /api/me` | `401` 再次使用已撤销的访问令牌被拒绝 | [Trace.advance](public/flow.js#L79-L114) |
 
 最后一次 `401 Unauthorized` 是预期结果，浏览器控制台可能把它显示成红色。想确认新令牌在退出前确实有效，可查看[轮换测试](test/http.test.js)，其中还验证了旧刷新令牌被再次使用时会撤销整个会话。
 
@@ -48,4 +52,4 @@ npm test
 
 ## 使用边界
 
-这是单进程、本机学习项目。服务只监听 `127.0.0.1`，请用 `localhost` 访问。账号和会话只存在进程内存里，重启即清空。不要输入真实凭据、直接对外开放服务或分享未脱敏的网络抓包。详细设计和限制见[认证指南](docs/authentication.md)。
+此项目仅供学习，请勿输入真实凭据或分享未脱敏的网络抓包。[在线版](docs/online.md)使用独立的 Worker 和会话数据库。上表的服务端代码对应[本地版](docs/authentication.md)，它只监听 `127.0.0.1`，重启进程即清空内存记录。请勿将本地服务直接对公网开放。
