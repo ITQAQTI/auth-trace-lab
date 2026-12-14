@@ -1,0 +1,15 @@
+node_modules/
+.env
+.env.*
+*.pem
+*.key
+*.log
+*.har
+coverage/
+dist/
+output/
+.playwright-cli/
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

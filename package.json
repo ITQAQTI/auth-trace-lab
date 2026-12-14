@@ -1,0 +1,14 @@
+{
+  "name": "auth-trace-lab",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Follow six real HTTP requests through a local authentication service.",
+  "type": "module",
+  "engines": { "node": ">=22.14" },
+  "packageManager": "npm@11.20.0",
+  "scripts": {
+    "start": "node server/main.js",
+    "test": "node --test",
+    "lint": "node scripts/check.js"
+  }
+}
